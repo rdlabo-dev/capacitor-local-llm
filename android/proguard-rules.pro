@@ -19,3 +19,6 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# ML Kit discovers Firebase component registrars by reflection during initialization.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
