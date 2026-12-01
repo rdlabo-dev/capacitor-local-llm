@@ -11,7 +11,7 @@ npm install @rdlabo/capacitor-local-llm
 npx cap sync
 ```
 
-Requires Capacitor 9 (9.0.0-rc.1 or later). Text generation also works in supported desktop Chrome browsers through the built-in Prompt API. See [Web setup](https://docs.rdlabo.dev/projects/capacitor-local-llm/docs/web) for requirements and limitations.
+Requires Capacitor 9 (9.0.0 or later). Text generation also works in supported desktop Chrome browsers through the built-in Prompt API. See [Web setup](https://docs.rdlabo.dev/projects/capacitor-local-llm/docs/web) for requirements and limitations.
 
 ## Platform summary
 
