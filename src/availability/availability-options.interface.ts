@@ -6,13 +6,7 @@
  * const status: Availability = 'available';
  */
 export type Availability =
-  | 'available'
-  | 'device-not-eligible'
-  | 'not-enabled'
-  | 'downloadable'
-  | 'downloading'
-  | 'not-ready'
-  | 'unavailable';
+  'available' | 'device-not-eligible' | 'not-enabled' | 'downloadable' | 'downloading' | 'not-ready' | 'unavailable';
 
 /**
  * Native backend selected for on-device image analysis.

@@ -28,26 +28,17 @@ public class LocalLLMPlugin: CAPPlugin, CAPBridgedPlugin, @unchecked Sendable {
 
     private let implementation = LocalLLM()
     private let warmupChatId = "__local_llm_warmup__"
-    private var availabilityPollingTask: Task<Void, Never>?
-    private var forceAvailabilityListenerUpdate = false
+    private var availabilityPollScheduled = false
+    private var lastAvailability: LLMAvailability?
 
     @objc override public func addListener(_ call: CAPPluginCall) {
         super.addListener(call)
         let eventName = call.getString("eventName")
         if eventName == "availabilityChange" || eventName == "systemAvailabilityChange" {
-            startAvailabilityPolling()
-        }
-    }
-
-    @objc override public func removeAllListeners(_ call: CAPPluginCall) {
-        super.removeAllListeners(call)
-        stopAvailabilityPolling()
-    }
-
-    @objc override public func removeListener(_ call: CAPPluginCall) {
-        super.removeListener(call)
-        if !hasListeners("availabilityChange") && !hasListeners("systemAvailabilityChange") {
-            stopAvailabilityPolling()
+            lastAvailability = nil
+            if !availabilityPollScheduled {
+                pollAvailability()
+            }
         }
     }
 
@@ -316,29 +307,23 @@ public class LocalLLMPlugin: CAPPlugin, CAPBridgedPlugin, @unchecked Sendable {
         }
     }
 
-    private func startAvailabilityPolling() {
-        guard availabilityPollingTask == nil else {
-            forceAvailabilityListenerUpdate = true
+    private func pollAvailability() {
+        guard hasListeners("availabilityChange") || hasListeners("systemAvailabilityChange"),
+              let bridge = bridge as? CapacitorBridge else {
+            availabilityPollScheduled = false
             return
         }
-        availabilityPollingTask = Task { [weak self] in
-            var lastAvailability: LLMAvailability?
-            while !Task.isCancelled {
-                guard let self else { return }
-                let current = LocalLLM.availability()
-                if current != lastAvailability || forceAvailabilityListenerUpdate {
-                    lastAvailability = current
-                    forceAvailabilityListenerUpdate = false
-                    notifyListeners("availabilityChange", data: ["status": current.rawValue])
-                    notifyListeners("systemAvailabilityChange", data: ["status": current.legacyValue])
-                }
-                try? await Task.sleep(for: .seconds(2))
-            }
-        }
-    }
 
-    private func stopAvailabilityPolling() {
-        availabilityPollingTask?.cancel()
-        availabilityPollingTask = nil
+        let current = LocalLLM.availability()
+        if current != lastAvailability {
+            lastAvailability = current
+            notifyListeners("availabilityChange", data: ["status": current.rawValue])
+            notifyListeners("systemAvailabilityChange", data: ["status": current.legacyValue])
+        }
+
+        availabilityPollScheduled = true
+        bridge.dispatchQueue.asyncAfter(deadline: .now() + 2) { [weak self] in
+            self?.pollAvailability()
+        }
     }
 }
